@@ -69,15 +69,15 @@ export default function AuthPage({
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f9ff] text-[#0b1c30] flex flex-col items-center justify-center p-4 sm:p-6 antialiased">
-      <main className="w-full max-w-md mx-auto">
+    <div className="min-h-screen w-full bg-[#f8f9ff] text-[#0b1c30] flex flex-col items-center justify-center p-4 sm:p-6 antialiased">
+      <main className="w-full max-w-[440px] mx-auto">
         {/* Brand Header */}
         <div className="flex flex-col items-center mb-6">
           <div className="flex items-center gap-2.5 mb-2">
             <div className="w-10 h-10 rounded-xl bg-[#4f46e5] flex items-center justify-center shadow-sm">
               <Ticket className="w-5 h-5 text-white" />
             </div>
-            <span className="text-2xl font-semibold tracking-tight text-[#0b1c30]">
+            <span className="text-2xl font-bold tracking-tight text-[#0b1c30]">
               EventPass
             </span>
           </div>
@@ -87,23 +87,23 @@ export default function AuthPage({
         </div>
 
         {/* Auth Card */}
-        <Card className="bg-white border-[#c7c4d8] rounded-xl shadow-sm">
+        <Card className="w-full bg-white border border-[#c7c4d8] rounded-xl shadow-sm">
           <CardContent className="p-6 sm:p-8">
             <Tabs
               value={activeTab}
               onValueChange={setActiveTab}
-              className="w-full"
+              className="flex flex-col w-full"
             >
-              <TabsList className="grid w-full grid-cols-2 p-1 h-auto bg-[#eff4ff] rounded-lg border border-[#c7c4d8] mb-6">
+              <TabsList className="grid w-full grid-cols-2 items-center p-1 !h-11 bg-[#eff4ff] rounded-lg border border-[#c7c4d8] mb-6">
                 <TabsTrigger
                   value="login"
-                  className="py-2 px-3 rounded-md text-sm font-medium text-[#464555] data-[state=active]:bg-white data-[state=active]:text-[#0b1c30] data-[state=active]:shadow-sm"
+                  className="w-full h-full py-1.5 px-3 rounded-md text-sm font-medium text-[#464555] data-[state=active]:bg-white data-[state=active]:text-[#0b1c30] data-[state=active]:shadow-sm"
                 >
                   Login
                 </TabsTrigger>
                 <TabsTrigger
                   value="register"
-                  className="py-2 px-3 rounded-md text-sm font-medium text-[#464555] data-[state=active]:bg-white data-[state=active]:text-[#0b1c30] data-[state=active]:shadow-sm"
+                  className="w-full h-full py-1.5 px-3 rounded-md text-sm font-medium text-[#464555] data-[state=active]:bg-white data-[state=active]:text-[#0b1c30] data-[state=active]:shadow-sm"
                 >
                   Create Account
                 </TabsTrigger>
@@ -119,7 +119,7 @@ export default function AuthPage({
               )}
 
               {/* LOGIN PANEL */}
-              <TabsContent value="login" className="mt-0">
+              <TabsContent value="login" className="w-full mt-0">
                 <form onSubmit={handleLoginSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label
@@ -137,13 +137,13 @@ export default function AuthPage({
                         placeholder="you@example.com"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
-                        className="pl-10 pr-4 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
+                        className="w-full pl-10 pr-4 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <Label
                         htmlFor="login-password"
                         className="text-sm font-medium text-[#0b1c30]"
@@ -153,7 +153,7 @@ export default function AuthPage({
                       <a
                         href="#forgot-password"
                         onClick={(e) => e.preventDefault()}
-                        className="text-xs font-medium text-[#3525cd] hover:text-[#4f46e5] transition-colors"
+                        className="text-xs font-medium text-[#3525cd] hover:text-[#4f46e5] whitespace-nowrap transition-colors"
                       >
                         Forgot password?
                       </a>
@@ -167,7 +167,7 @@ export default function AuthPage({
                         placeholder="••••••••"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
-                        className="pl-10 pr-10 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
+                        className="w-full pl-10 pr-10 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
                       />
                       <button
                         type="button"
@@ -214,19 +214,19 @@ export default function AuthPage({
 
                   {/* Quick Demo Credentials */}
                   <div className="mt-5 p-3.5 bg-[#eff4ff] border border-[#c7c4d8] rounded-lg">
-                    <div className="flex items-center gap-1.5 mb-2">
-                      <Info className="w-4 h-4 text-[#3525cd]" />
+                    <div className="flex items-center gap-1.5 mb-2.5">
+                      <Info className="w-4 h-4 text-[#3525cd] shrink-0" />
                       <span className="text-xs font-medium text-[#0b1c30]">
                         Quick Demo Credentials
                       </span>
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() =>
                           fillDemo("user@eventpass.com", "UserPass123!")
                         }
-                        className="text-left p-2 bg-white border border-[#c7c4d8] rounded-md hover:border-[#4f46e5] transition-colors"
+                        className="text-left p-2.5 bg-white border border-[#c7c4d8] rounded-md hover:border-[#4f46e5] transition-colors min-w-0"
                       >
                         <div className="text-[11px] font-semibold text-[#3525cd]">
                           Attendee (User)
@@ -240,7 +240,7 @@ export default function AuthPage({
                         onClick={() =>
                           fillDemo("admin@eventpass.com", "AdminPass123!")
                         }
-                        className="text-left p-2 bg-white border border-[#c7c4d8] rounded-md hover:border-[#4f46e5] transition-colors"
+                        className="text-left p-2.5 bg-white border border-[#c7c4d8] rounded-md hover:border-[#4f46e5] transition-colors min-w-0"
                       >
                         <div className="text-[11px] font-semibold text-[#3525cd]">
                           Organizer (Admin)
@@ -255,7 +255,7 @@ export default function AuthPage({
               </TabsContent>
 
               {/* REGISTER PANEL */}
-              <TabsContent value="register" className="mt-0">
+              <TabsContent value="register" className="w-full mt-0">
                 <form onSubmit={handleRegisterSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label
@@ -273,7 +273,7 @@ export default function AuthPage({
                         placeholder="Alex Morgan"
                         value={registerName}
                         onChange={(e) => setRegisterName(e.target.value)}
-                        className="pl-10 pr-4 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
+                        className="w-full pl-10 pr-4 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
                       />
                     </div>
                   </div>
@@ -294,7 +294,7 @@ export default function AuthPage({
                         placeholder="you@example.com"
                         value={registerEmail}
                         onChange={(e) => setRegisterEmail(e.target.value)}
-                        className="pl-10 pr-4 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
+                        className="w-full pl-10 pr-4 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
                       />
                     </div>
                   </div>
@@ -316,7 +316,7 @@ export default function AuthPage({
                         placeholder="Minimum 6 characters"
                         value={registerPassword}
                         onChange={(e) => setRegisterPassword(e.target.value)}
-                        className="pl-10 pr-10 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
+                        className="w-full pl-10 pr-10 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
                       />
                       <button
                         type="button"
@@ -348,7 +348,7 @@ export default function AuthPage({
                     >
                       <SelectTrigger
                         id="register-role"
-                        className="h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30]"
+                        className="w-full h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30]"
                       >
                         <SelectValue placeholder="Select account role" />
                       </SelectTrigger>
