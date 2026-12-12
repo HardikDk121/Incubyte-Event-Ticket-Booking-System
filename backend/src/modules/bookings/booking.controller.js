@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { bookTickets, addEventSeats } from "./booking.service.js";
+import { bookTickets, addEventSeats, getUserBookings, cancelBooking } from "./booking.service.js";
 
 const bookSchema = z.object({
   tickets: z.number().int("Ticket count must be a whole number").min(1, "At least 1 ticket is required"),
@@ -47,6 +47,27 @@ export const handleAddSeats = async (req, res, next) => {
     });
 
     return res.status(200).json(updatedEvent);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const handleGetMyBookings = async (req, res, next) => {
+  try {
+    const bookings = await getUserBookings(req.user.id);
+    return res.status(200).json(bookings);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const handleCancelBooking = async (req, res, next) => {
+  try {
+    const booking = await cancelBooking({
+      userId: req.user.id,
+      bookingId: req.params.id,
+    });
+    return res.status(200).json(booking);
   } catch (error) {
     return next(error);
   }
