@@ -1,23 +1,13 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
   Ticket,
   Search,
+  Tag,
   MapPin,
-  Calendar,
-  ArrowRight,
-  Heart,
-  Users,
-  Zap,
-  ShieldCheck,
-  Headphones,
-  Music,
-  Trophy,
-  Laptop,
-  Drama,
-  Palette,
+  LogOut,
   Menu,
   X,
-  Flame,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,93 +20,138 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CATEGORIES, FEATURED_EVENTS, WEEKEND_EVENTS } from "@/data/mockEvents";
+import BookingModal, { formatEventDate } from "@/components/BookingModal";
+import { EVENT_CATEGORIES, MOCK_EVENTS } from "@/data/mockEvents";
 
-const CATEGORY_ICONS = {
-  Music,
-  Trophy,
-  Laptop,
-  Drama,
-  Palette,
-  Users,
-};
+const DEFAULT_FALLBACK_IMG =
+  "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=80";
+
+function getInitials(name = "") {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "EP";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
 
 export default function HomePage({
-  onSearch = () => {},
-  onSelectCategory = () => {},
-  onBookEvent = () => {},
+  user = null,
+  events = MOCK_EVENTS,
+  onLogout,
+  onConfirmBooking,
 }) {
-  const [query, setQuery] = useState("");
-  const [location, setLocation] = useState("all");
-  const [date, setDate] = useState("any");
-  const [activeFilter, setActiveFilter] = useState("all");
-  const [wishlist, setWishlist] = useState({});
+  const [keyword, setKeyword] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("All");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [dateFilter, setDateFilter] = useState("");
+  const [selectedEvent, setSelectedEvent] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    onSearch({ query, location, date });
-  };
+  const filteredEvents = useMemo(() => {
+    const kw = keyword.trim().toLowerCase();
+    const loc = locationFilter.trim().toLowerCase();
 
-  const toggleWishlist = (eventId) => {
-    setWishlist((prev) => ({ ...prev, [eventId]: !prev[eventId] }));
-  };
+    return events.filter((evt) => {
+      if (selectedCategory !== "All" && evt.category !== selectedCategory) {
+        return false;
+      }
+      if (kw) {
+        const haystack = `${evt.name} ${evt.eventCode} ${evt.venue} ${evt.category}`.toLowerCase();
+        if (!haystack.includes(kw)) return false;
+      }
+      if (loc && !evt.venue.toLowerCase().includes(loc)) {
+        return false;
+      }
+      if (dateFilter) {
+        const evtDateStr = new Date(evt.dateTime).toISOString().slice(0, 10);
+        if (evtDateStr !== dateFilter) return false;
+      }
+      return true;
+    });
+  }, [events, keyword, selectedCategory, locationFilter, dateFilter]);
 
-  const filteredFeatured = FEATURED_EVENTS.filter((evt) => {
-    if (activeFilter === "all") return evt.tag !== "free";
-    if (activeFilter === "this-week") return evt.tag === "this-week";
-    if (activeFilter === "free") return evt.price === 0;
-    return true;
-  });
+  const now = new Date();
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      {/* 1. NAVBAR */}
-      <header className="sticky top-0 z-40 w-full border-b border-border/70 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <a href="/" className="flex items-center gap-2.5 font-bold text-xl tracking-tight">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-              <Ticket className="h-5 w-5" />
+    <div className="min-h-screen bg-[#f8f9ff] text-[#0b1c30] flex flex-col antialiased">
+      {/* Top Sticky Navbar */}
+      <header className="sticky top-0 z-40 w-full bg-white border-b border-[#c7c4d8]/60 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 flex justify-between items-center h-16">
+          {/* Brand Logo */}
+          <Link to="/" className="flex items-center gap-2.5">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#4f46e5] text-white">
+              <Ticket className="h-4 w-4" />
             </span>
-            <span>EventPass</span>
-          </a>
+            <span className="text-lg font-bold text-[#0b1c30] tracking-tight">
+              EventPass
+            </span>
+          </Link>
 
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
-            <a
-              href="#featured"
-              className="text-primary border-b-2 border-primary pb-1 transition-colors"
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center gap-8">
+            <Link
+              to="/"
+              className="text-sm font-semibold text-[#3525cd] border-b-2 border-[#3525cd] pb-1 transition-colors"
             >
               Explore Events
-            </a>
-            <a
-              href="#categories"
-              className="text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Categories
-            </a>
-            <a
-              href="/bookings"
-              className="text-muted-foreground hover:text-foreground transition-colors"
+            </Link>
+            <Link
+              to="/bookings"
+              className="text-sm font-medium text-[#464555] hover:text-[#3525cd] transition-colors"
             >
               My Bookings
-            </a>
+            </Link>
+            {user?.role === "ADMIN" && (
+              <Link
+                to="/admin"
+                className="text-sm font-medium text-[#464555] hover:text-[#3525cd] transition-colors"
+              >
+                Admin Panel
+              </Link>
+            )}
           </nav>
 
-          {/* Desktop Actions */}
+          {/* Right Profile & Auth Controls */}
           <div className="hidden md:flex items-center gap-3">
-            <Button variant="outline" size="sm">
-              Login
-            </Button>
-            <Button size="sm">Sign Up</Button>
+            {user ? (
+              <>
+                <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#eff4ff] border border-[#c7c4d8]">
+                  <div className="w-6 h-6 rounded-full bg-[#4f46e5] text-white flex items-center justify-center text-[11px] font-semibold">
+                    {getInitials(user.name)}
+                  </div>
+                  <span className="text-xs font-medium text-[#0b1c30]">
+                    {user.name}
+                  </span>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onLogout}
+                  className="rounded-lg border-[#c7c4d8] bg-white text-[#0b1c30] hover:bg-[#eff4ff] gap-1.5"
+                >
+                  <LogOut className="w-4 h-4 text-[#464555]" />
+                  <span>Logout</span>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button asChild variant="outline" size="sm" className="rounded-lg border-[#c7c4d8]">
+                  <Link to="/login">Login</Link>
+                </Button>
+                <Button asChild size="sm" className="rounded-lg bg-[#4f46e5] hover:bg-[#3525cd] text-white">
+                  <Link to="/login">Sign Up</Link>
+                </Button>
+              </>
+            )}
           </div>
 
-          {/* Mobile Menu Toggle */}
+          {/* Mobile Menu Button */}
           <Button
+            type="button"
             variant="ghost"
             size="icon"
-            className="md:hidden"
             aria-label="Toggle Menu"
+            className="md:hidden"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -125,452 +160,285 @@ export default function HomePage({
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-border bg-background px-4 py-4 space-y-3">
+          <div className="md:hidden border-t border-[#c7c4d8] bg-white px-4 py-4 space-y-3">
             <nav className="flex flex-col space-y-2 text-sm font-medium">
-              <a href="#featured" className="text-primary py-1">
+              <Link to="/" className="text-[#3525cd] font-semibold py-1">
                 Explore Events
-              </a>
-              <a href="#categories" className="text-muted-foreground py-1">
-                Categories
-              </a>
-              <a href="/bookings" className="text-muted-foreground py-1">
+              </Link>
+              <Link to="/bookings" className="text-[#464555] py-1">
                 My Bookings
-              </a>
+              </Link>
+              {user?.role === "ADMIN" && (
+                <Link to="/admin" className="text-[#464555] py-1">
+                  Admin Panel
+                </Link>
+              )}
             </nav>
-            <div className="flex gap-2 pt-2">
-              <Button variant="outline" className="flex-1">
-                Login
-              </Button>
-              <Button className="flex-1">Sign Up</Button>
+            <div className="pt-2 border-t border-[#c7c4d8]/60 flex items-center justify-between">
+              {user ? (
+                <>
+                  <span className="text-xs font-medium text-[#0b1c30]">{user.name}</span>
+                  <Button type="button" variant="outline" size="sm" onClick={onLogout}>
+                    Logout
+                  </Button>
+                </>
+              ) : (
+                <Button asChild size="sm" className="w-full bg-[#4f46e5] text-white">
+                  <Link to="/login">Login / Sign Up</Link>
+                </Button>
+              )}
             </div>
           </div>
         )}
       </header>
 
-      <main className="flex-1">
-        {/* 2. HERO SECTION */}
-        <section className="relative overflow-hidden border-b border-border bg-gradient-to-br from-indigo-50/80 via-background to-violet-100/60">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-            <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-              <div className="lg:col-span-7 space-y-6">
-                <Badge
-                  variant="secondary"
-                  className="bg-primary/10 text-primary hover:bg-primary/15 px-3 py-1 text-xs font-semibold tracking-wider uppercase"
-                >
-                  Discover Your Next Experience
-                </Badge>
-
-                <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl leading-[1.1]">
-                  Discover Events. <br />
-                  <span className="text-primary">Create Memories.</span>
-                </h1>
-
-                <p className="max-w-xl text-base sm:text-lg text-muted-foreground">
-                  Find concerts, sports, festivals and more. Book your tickets easily and enjoy
-                  unforgettable experiences with instant digital passes.
-                </p>
-
-                {/* Responsive Search Bar */}
-                <form
-                  onSubmit={handleSearchSubmit}
-                  className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg max-w-2xl"
-                >
-                  <div className="relative flex-1 flex items-center">
-                    <Search className="ml-3 h-4 w-4 text-muted-foreground shrink-0" />
-                    <Input
-                      type="text"
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Search events, venues or categories..."
-                      className="border-0 shadow-none focus-visible:ring-0 text-sm"
-                    />
-                  </div>
-
-                  <div className="hidden sm:block h-6 w-px bg-border" />
-
-                  <Select value={location} onValueChange={setLocation}>
-                    <SelectTrigger className="w-full sm:w-[155px] border-0 shadow-none focus:ring-0 text-sm">
-                      <div className="flex items-center gap-1.5 text-muted-foreground">
-                        <MapPin className="h-4 w-4 text-primary shrink-0" />
-                        <SelectValue placeholder="All Locations" />
-                      </div>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Locations</SelectItem>
-                      <SelectItem value="rajkot">Rajkot</SelectItem>
-                      <SelectItem value="ahmedabad">Ahmedabad</SelectItem>
-                      <SelectItem value="surat">Surat</SelectItem>
-                      <SelectItem value="bengaluru">Bengaluru</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <div className="hidden sm:block h-6 w-px bg-border" />
-
-                  <Select value={date} onValueChange={setDate}>
-                    <SelectTrigger className="w-full sm:w-[140px] border-0 shadow-none focus:ring-0 text-sm">
-                      <div className="flex items-center gap-1.5 text-muted-foreground">
-                        <Calendar className="h-4 w-4 text-primary shrink-0" />
-                        <SelectValue placeholder="Any Date" />
-                      </div>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="any">Any Date</SelectItem>
-                      <SelectItem value="today">Today</SelectItem>
-                      <SelectItem value="weekend">This Weekend</SelectItem>
-                      <SelectItem value="month">This Month</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  <Button type="submit" className="px-6 rounded-xl font-semibold">
-                    Search
-                  </Button>
-                </form>
-              </div>
-
-              {/* Hero Visual Banner (Right Column on Desktop) */}
-              <div className="hidden lg:block lg:col-span-5">
-                <div className="relative overflow-hidden rounded-3xl shadow-2xl border border-border/50 aspect-[4/3]">
-                  <img
-                    src="https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1000&q=80"
-                    alt="Live stadium concert atmosphere"
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-indigo-950/70 via-transparent to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between rounded-xl bg-background/90 backdrop-blur px-4 py-3 text-xs font-medium shadow">
-                    <span>🔥 50,000+ tickets booked this month</span>
-                    <Badge className="bg-primary text-primary-foreground">Live</Badge>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 3. BROWSE BY CATEGORY */}
-        <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="flex items-end justify-between mb-6">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Browse by Category</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Explore curated experiences tailored to your interests
-              </p>
-            </div>
-            <a
-              href="#all-categories"
-              className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1"
-            >
-              View all categories <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {CATEGORIES.map((cat) => {
-              const IconComponent = CATEGORY_ICONS[cat.icon] || Music;
-              return (
-                <button
-                  key={cat.name}
-                  type="button"
-                  onClick={() => onSelectCategory(cat.name)}
-                  className="group flex flex-col items-center justify-center rounded-2xl border border-border bg-card p-6 text-center shadow-xs transition-all hover:-translate-y-1 hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <div
-                    className={`mb-3 flex h-12 w-12 items-center justify-center rounded-xl ${cat.bg} transition-transform group-hover:scale-110`}
-                  >
-                    <IconComponent className="h-6 w-6" />
-                  </div>
-                  <span className="font-semibold text-sm text-card-foreground">{cat.name}</span>
-                  <span className="text-xs text-muted-foreground mt-0.5">{cat.count}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 4. FEATURED EVENTS */}
-        <section id="featured" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-2xl font-bold tracking-tight">Featured Events</h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Handpicked experiences happening across major cities
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {[
-                { id: "all", label: "All" },
-                { id: "this-week", label: "This Week" },
-                { id: "free", label: "Free" },
-              ].map((tab) => (
-                <Button
-                  key={tab.id}
-                  type="button"
-                  size="sm"
-                  variant={activeFilter === tab.id ? "default" : "outline"}
-                  onClick={() => setActiveFilter(tab.id)}
-                  className="rounded-full px-4"
-                >
-                  {tab.label}
-                </Button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredFeatured.map((event) => {
-              const isSoldOut = event.status === "Sold Out";
-              const isSaved = Boolean(wishlist[event.id]);
-
-              return (
-                <Card
-                  key={event.id}
-                  className="overflow-hidden rounded-2xl border-border bg-card shadow-sm transition-all hover:shadow-md flex flex-col"
-                >
-                  <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-                    <img
-                      src={event.image}
-                      alt={event.title}
-                      className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                    />
-                    <Badge className="absolute top-3 left-3 bg-background/90 text-foreground backdrop-blur hover:bg-background">
-                      {event.category}
-                    </Badge>
-
-                    <div className="absolute top-3 right-3 flex items-center gap-2">
-                      <Badge
-                        variant={isSoldOut ? "destructive" : "secondary"}
-                        className="backdrop-blur"
-                      >
-                        {event.status}
-                      </Badge>
-                      <button
-                        type="button"
-                        aria-label="Save event to wishlist"
-                        aria-pressed={isSaved}
-                        onClick={() => toggleWishlist(event.id)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-background/85 text-foreground backdrop-blur transition hover:bg-background"
-                      >
-                        <Heart
-                          className={`h-4 w-4 ${isSaved ? "fill-rose-500 text-rose-500" : ""}`}
-                        />
-                      </button>
-                    </div>
-                  </div>
-
-                  <CardContent className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1.5">
-                        <h3 className="font-bold text-lg leading-snug">{event.title}</h3>
-                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Calendar className="h-3.5 w-3.5 text-primary" />
-                          {event.date}
-                        </p>
-                        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <MapPin className="h-3.5 w-3.5 text-primary" />
-                          {event.location}
-                        </p>
-                      </div>
-
-                      <div className="text-right shrink-0">
-                        <span className="block text-[11px] uppercase tracking-wider text-muted-foreground">
-                          From
-                        </span>
-                        <span className="text-lg font-extrabold text-primary">
-                          {event.price === 0 ? "Free" : `₹${event.price}`}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between pt-3 border-t border-border">
-                      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <Users className="h-3.5 w-3.5" />
-                        {event.attending}
-                      </span>
-
-                      <Button
-                        size="sm"
-                        disabled={isSoldOut}
-                        onClick={() => onBookEvent(event)}
-                        className="rounded-lg gap-1.5"
-                      >
-                        {isSoldOut ? (
-                          "Sold Out"
-                        ) : (
-                          <>
-                            Book Tickets <ArrowRight className="h-3.5 w-3.5" />
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        </section>
-
-        {/* 5. POPULAR THIS WEEKEND */}
-        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="mb-6">
-            <h2 className="text-2xl font-bold tracking-tight">Popular This Weekend</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              Trending events with high booking momentum
+      {/* Main Content */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-8 md:py-10">
+        {/* Compact Hero Header & Inline Search/Filter Bar */}
+        <section className="mb-10">
+          <div className="max-w-2xl mb-6">
+            <h1 className="text-3xl md:text-5xl font-bold tracking-tight text-[#0b1c30] leading-tight mb-2">
+              Discover Events. Create Memories.
+            </h1>
+            <p className="text-base text-[#464555]">
+              Find live concerts, tech conferences, comedy nights, and workshops happening near you.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {WEEKEND_EVENTS.map((item) => (
-              <Card key={item.id} className="overflow-hidden rounded-2xl border-border shadow-xs">
-                <div className="relative aspect-[16/9] overflow-hidden">
-                  <img src={item.image} alt={item.title} className="h-full w-full object-cover" />
-                  <Badge className="absolute top-3 left-3 bg-amber-500 text-white hover:bg-amber-500 gap-1">
-                    <Flame className="h-3 w-3" /> Trending
-                  </Badge>
-                </div>
-                <CardContent className="p-5 space-y-3">
-                  <p className="text-xs font-medium text-primary">{item.date}</p>
-                  <h3 className="font-bold text-base line-clamp-1">{item.title}</h3>
-                  <p className="text-xs text-muted-foreground">{item.venue}</p>
-                  <div className="flex items-center justify-between pt-2 border-t border-border">
-                    <span className="font-bold text-base">₹{item.price.toLocaleString("en-IN")}</span>
-                    <Button size="sm" onClick={() => onBookEvent(item)}>
-                      Book Now
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* 6. WHY CHOOSE EVENTPASS */}
-        <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-          <div className="rounded-3xl border border-border bg-muted/40 p-6 sm:p-10">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-              <div className="lg:col-span-4 space-y-2">
-                <span className="text-xs font-bold tracking-wider uppercase text-primary">
-                  Why Choose EventPass?
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                  A Better Way to Experience Events
-                </h2>
+          {/* Inline Search & Filter Bar */}
+          <div className="bg-white border border-[#c7c4d8] rounded-xl p-3 shadow-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+              {/* Keyword Search */}
+              <div className="lg:col-span-4 relative">
+                <Search className="w-4 h-4 text-[#464555] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Input
+                  type="text"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="Search events, artists, or codes..."
+                  className="pl-10 pr-4 h-10 rounded-lg border-[#c7c4d8] bg-white text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
+                />
               </div>
 
-              <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-6">
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <Zap className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-sm">Instant Booking</h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Secure & fast ticket booking with QR delivery in just a few clicks.
-                    </p>
-                  </div>
-                </div>
+              {/* Category Dropdown */}
+              <div className="lg:col-span-3 relative">
+                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                  <SelectTrigger
+                    aria-label="Filter by category"
+                    className="w-full h-10 rounded-lg border-[#c7c4d8] bg-white text-sm text-[#0b1c30]"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Tag className="w-4 h-4 text-[#464555] shrink-0" />
+                      <SelectValue placeholder="All Categories" />
+                    </div>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EVENT_CATEGORIES.map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {cat === "All" ? "All Categories" : cat}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
-                    <ShieldCheck className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-sm">Trusted & Secure</h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Verified organizers and protected payments with zero hidden fees.
-                    </p>
-                  </div>
-                </div>
+              {/* Location Input */}
+              <div className="lg:col-span-3 relative">
+                <MapPin className="w-4 h-4 text-[#464555] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Input
+                  type="text"
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                  placeholder="City or Venue (e.g. Bengaluru)"
+                  className="pl-10 pr-4 h-10 rounded-lg border-[#c7c4d8] bg-white text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
+                />
+              </div>
 
-                <div className="flex items-start gap-3.5">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
-                    <Headphones className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-sm">24/7 Support</h3>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Dedicated assistance whenever you need help with bookings or transfers.
-                    </p>
-                  </div>
-                </div>
+              {/* Date Filter */}
+              <div className="lg:col-span-2">
+                <Input
+                  type="date"
+                  aria-label="Filter by date"
+                  value={dateFilter}
+                  onChange={(e) => setDateFilter(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg border-[#c7c4d8] bg-white text-sm text-[#0b1c30] focus-visible:ring-[#4f46e5]"
+                />
               </div>
             </div>
           </div>
         </section>
 
-        {/* 7. CTA BANNER */}
-        <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-3xl bg-primary px-6 py-10 sm:px-12 text-primary-foreground shadow-lg flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="space-y-1.5 text-center sm:text-left">
-              <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                Ready to explore amazing events?
-              </h2>
-              <p className="text-sm text-primary-foreground/85">
-                Join thousands of event lovers and never miss out on live experiences.
-              </p>
-            </div>
+        {/* 3-Column Event Card Grid */}
+        {filteredEvents.length === 0 ? (
+          <div className="bg-white border border-[#c7c4d8] rounded-xl p-12 text-center">
+            <h2 className="text-lg font-semibold text-[#0b1c30]">No events found</h2>
+            <p className="text-sm text-[#464555] mt-1">
+              Try adjusting your search keywords, category, city, or date filter.
+            </p>
             <Button
-              size="lg"
-              variant="secondary"
-              className="rounded-xl font-semibold shrink-0 gap-1.5"
+              type="button"
+              variant="outline"
+              className="mt-4 rounded-lg border-[#c7c4d8]"
+              onClick={() => {
+                setKeyword("");
+                setSelectedCategory("All");
+                setLocationFilter("");
+                setDateFilter("");
+              }}
             >
-              Get Started <ArrowRight className="h-4 w-4" />
+              Reset Filters
             </Button>
           </div>
-        </section>
+        ) : (
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredEvents.map((event) => {
+              const isPast = new Date(event.dateTime) <= now;
+              const isSoldOut = Number(event.availableSeats) <= 0;
+              const isDisabled = isPast || isSoldOut;
+              const isSellingFast = !isDisabled && Number(event.availableSeats) <= 10;
+
+              let statusLabel = "Available";
+              let statusClass = "bg-[#e2dfff] text-[#0f0069] hover:bg-[#e2dfff]";
+              if (isPast) {
+                statusLabel = "Event Started";
+                statusClass = "bg-[#e5eeff] text-[#464555] hover:bg-[#e5eeff]";
+              } else if (isSoldOut) {
+                statusLabel = "Sold Out";
+                statusClass = "bg-[#ffdad6] text-[#93000a] hover:bg-[#ffdad6]";
+              } else if (isSellingFast) {
+                statusLabel = "Selling Fast";
+                statusClass = "bg-[#ffddb8] text-[#653e00] hover:bg-[#ffddb8]";
+              }
+
+              return (
+                <article
+                  key={event._id}
+                  className={`bg-white border border-[#c7c4d8] rounded-xl overflow-hidden shadow-xs hover:shadow-md transition-shadow flex flex-col ${
+                    isDisabled ? "opacity-90" : ""
+                  }`}
+                >
+                  <div className="relative aspect-video w-full overflow-hidden bg-[#e5eeff]">
+                    <img
+                      src={event.image || DEFAULT_FALLBACK_IMG}
+                      alt={event.name}
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-3 left-3">
+                      <Badge
+                        variant="outline"
+                        className="px-2.5 py-0.5 rounded-full bg-white/95 text-[#0b1c30] text-xs font-medium border-[#c7c4d8]"
+                      >
+                        {event.category}
+                      </Badge>
+                    </div>
+                    <div className="absolute top-3 right-3">
+                      <Badge className={`px-2.5 py-0.5 rounded-full text-xs font-medium border-0 ${statusClass}`}>
+                        {statusLabel}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <CardContent className="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <span
+                          className={`text-xs font-medium ${
+                            isPast ? "text-[#464555]" : "text-[#3525cd]"
+                          }`}
+                        >
+                          {formatEventDate(event.dateTime)}
+                        </span>
+                        <span className="text-[11px] font-semibold text-[#464555] bg-[#eff4ff] px-2 py-0.5 rounded">
+                          {event.eventCode}
+                        </span>
+                      </div>
+
+                      <h2 className="text-lg font-semibold text-[#0b1c30] mb-1">
+                        {event.name}
+                      </h2>
+
+                      <p className="text-sm text-[#464555] flex items-center gap-1 mb-4">
+                        <MapPin className="w-4 h-4 shrink-0 text-[#464555]" />
+                        <span>{event.venue}</span>
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-[#c7c4d8] flex items-center justify-between">
+                      <div>
+                        <div className="text-base font-semibold text-[#0b1c30] tabular-nums">
+                          ₹{Number(event.ticketPrice).toLocaleString("en-IN")}
+                        </div>
+                        <div
+                          className={`text-xs font-medium ${
+                            isSoldOut
+                              ? "text-[#ba1a1a]"
+                              : isSellingFast
+                              ? "text-[#855300]"
+                              : "text-[#464555]"
+                          }`}
+                        >
+                          {isPast
+                            ? "Registration closed"
+                            : `${event.availableSeats} seats left`}
+                        </div>
+                      </div>
+
+                      <Button
+                        type="button"
+                        disabled={isDisabled}
+                        onClick={() => setSelectedEvent(event)}
+                        className={
+                          isDisabled
+                            ? "px-4 py-2 rounded-lg bg-[#e5eeff] text-[#464555] cursor-not-allowed"
+                            : "px-4 py-2 rounded-lg bg-[#4f46e5] hover:bg-[#3525cd] text-white"
+                        }
+                      >
+                        {isPast ? "Event Started" : isSoldOut ? "Sold Out" : "Book"}
+                      </Button>
+                    </div>
+                  </CardContent>
+                </article>
+              );
+            })}
+          </section>
+        )}
       </main>
 
-      {/* 8. FOOTER */}
-      <footer className="border-t border-border bg-card text-card-foreground">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
-            <div className="lg:col-span-2 space-y-3">
-              <div className="flex items-center gap-2 font-bold text-lg">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-                  <Ticket className="h-4 w-4" />
-                </span>
-                <span>EventPass</span>
-              </div>
-              <p className="text-sm text-muted-foreground max-w-xs">
-                Events. Made Easy. Discover, book, and experience live events across India.
-              </p>
-            </div>
-
-            <div>
-              <h3 className="font-semibold text-sm mb-3">Quick Links</h3>
-              <ul className="space-y-2 text-xs text-muted-foreground">
-                <li><a href="#featured" className="hover:text-foreground">Explore Events</a></li>
-                <li><a href="/bookings" className="hover:text-foreground">My Bookings</a></li>
-                <li><a href="/help" className="hover:text-foreground">Help Center</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="font-semibold text-sm mb-3">Categories</h3>
-              <ul className="space-y-2 text-xs text-muted-foreground">
-                <li><a href="#categories" className="hover:text-foreground">Music</a></li>
-                <li><a href="#categories" className="hover:text-foreground">Sports</a></li>
-                <li><a href="#categories" className="hover:text-foreground">Comedy</a></li>
-                <li><a href="#categories" className="hover:text-foreground">Arts</a></li>
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="font-semibold text-sm mb-3">Support</h3>
-              <ul className="space-y-2 text-xs text-muted-foreground">
-                <li><a href="/contact" className="hover:text-foreground">Contact Us</a></li>
-                <li><a href="/faqs" className="hover:text-foreground">FAQs</a></li>
-                <li><a href="/terms" className="hover:text-foreground">Terms & Conditions</a></li>
-                <li><a href="/privacy" className="hover:text-foreground">Privacy Policy</a></li>
-              </ul>
-            </div>
+      {/* Footer */}
+      <footer className="bg-[#eff4ff] border-t border-[#c7c4d8] mt-12">
+        <div className="max-w-7xl mx-auto px-4 md:px-6 py-8 flex flex-col md:flex-row justify-between items-center gap-4">
+          <div className="text-sm text-[#464555]">
+            © 2026 EventPass. All rights reserved.
           </div>
-
-          <div className="mt-10 pt-6 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-muted-foreground">
-            <p>© 2026 EventPass. All rights reserved.</p>
-            <p>Built with ❤️ for event lovers</p>
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-[#464555]">
+            <Link to="/" className="hover:text-[#3525cd] transition-colors">
+              Explore Events
+            </Link>
+            <Link to="/bookings" className="hover:text-[#3525cd] transition-colors">
+              My Bookings
+            </Link>
+            <a href="#help" onClick={(e) => e.preventDefault()} className="hover:text-[#3525cd] transition-colors">
+              Help Center
+            </a>
+            <a href="#terms" onClick={(e) => e.preventDefault()} className="hover:text-[#3525cd] transition-colors">
+              Terms of Service
+            </a>
+            <a href="#privacy" onClick={(e) => e.preventDefault()} className="hover:text-[#3525cd] transition-colors">
+              Privacy Policy
+            </a>
           </div>
         </div>
       </footer>
+
+      {/* Book Tickets Dialog */}
+      <BookingModal
+        event={selectedEvent}
+        open={Boolean(selectedEvent)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setSelectedEvent(null);
+        }}
+        onConfirmBooking={onConfirmBooking}
+      />
     </div>
   );
 }
