@@ -1,99 +1,185 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
 import HomePage from "../HomePage";
 
-describe("EventPass HomePage (TDD Specification)", () => {
-  it("renders navbar branding, navigation links, and auth actions", () => {
-    render(<HomePage />);
+const FUTURE_DATE_1 = "2027-10-18T19:00:00.000Z";
+const FUTURE_DATE_2 = "2027-10-26T09:30:00.000Z";
+const PAST_DATE = "2024-01-10T06:00:00.000Z";
 
-    const header = screen.getByRole("banner");
-    expect(within(header).getByText("EventPass")).toBeInTheDocument();
-    expect(within(header).getByRole("link", { name: /explore events/i })).toBeInTheDocument();
-    expect(within(header).getByRole("link", { name: /categories/i })).toBeInTheDocument();
-    expect(within(header).getByRole("link", { name: /my bookings/i })).toBeInTheDocument();
-    expect(within(header).getByRole("button", { name: /login/i })).toBeInTheDocument();
-    expect(within(header).getByRole("button", { name: /sign up/i })).toBeInTheDocument();
+const SAMPLE_EVENTS = [
+  {
+    _id: "evt-1",
+    eventCode: "EVT-101",
+    name: "Indie Echoes Live in Concert",
+    venue: "Jayamahal Palace Grounds, Bengaluru",
+    category: "Music",
+    dateTime: FUTURE_DATE_1,
+    ticketPrice: 799,
+    availableSeats: 42,
+  },
+  {
+    _id: "evt-2",
+    eventCode: "EVT-104",
+    name: "DevSummit India 2025",
+    venue: "Jio World Convention Centre, Mumbai",
+    category: "Tech",
+    dateTime: FUTURE_DATE_2,
+    ticketPrice: 1499,
+    availableSeats: 8,
+  },
+  {
+    _id: "evt-3",
+    eventCode: "EVT-108",
+    name: "Midnight Laughs: Stand-Up Special",
+    venue: "The Habitat, Khar, Mumbai",
+    category: "Comedy",
+    dateTime: FUTURE_DATE_1,
+    ticketPrice: 599,
+    availableSeats: 0,
+  },
+  {
+    _id: "evt-4",
+    eventCode: "EVT-098",
+    name: "Bengaluru City 10K Run",
+    venue: "Kanteerava Stadium, Bengaluru",
+    category: "Sports",
+    dateTime: PAST_DATE,
+    ticketPrice: 899,
+    availableSeats: 25,
+  },
+];
+
+describe("EventPass HomePage & Booking Modal (TDD)", () => {
+  it("renders navbar with Admin Panel link only for ADMIN users and handles logout", async () => {
+    const user = userEvent.setup();
+    const handleLogout = vi.fn();
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <HomePage
+          user={{ name: "Aarav Rao", email: "aarav@example.com", role: "USER" }}
+          events={SAMPLE_EVENTS}
+          onLogout={handleLogout}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("EventPass")).toBeInTheDocument();
+    expect(screen.getByText("Aarav Rao")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /admin panel/i })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /logout/i }));
+    expect(handleLogout).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MemoryRouter>
+        <HomePage
+          user={{ name: "Admin User", email: "admin@eventpass.com", role: "ADMIN" }}
+          events={SAMPLE_EVENTS}
+          onLogout={handleLogout}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("link", { name: /admin panel/i })).toBeInTheDocument();
   });
 
-  it("renders the hero headline and triggers search callback with query filters", async () => {
+  it("filters events by keyword, category, and venue/city", async () => {
     const user = userEvent.setup();
-    const handleSearch = vi.fn();
-    render(<HomePage onSearch={handleSearch} />);
+    render(
+      <MemoryRouter>
+        <HomePage events={SAMPLE_EVENTS} />
+      </MemoryRouter>
+    );
 
-    expect(
-      screen.getByRole("heading", { name: /discover events\. create memories\./i })
-    ).toBeInTheDocument();
+    expect(screen.getByText("Indie Echoes Live in Concert")).toBeInTheDocument();
+    expect(screen.getByText("DevSummit India 2025")).toBeInTheDocument();
 
-    const searchInput = screen.getByPlaceholderText(/search events, venues or categories/i);
-    await user.type(searchInput, "Arijit");
+    // Filter by keyword
+    const searchInput = screen.getByPlaceholderText(/search events, artists, or codes/i);
+    await user.type(searchInput, "EVT-104");
 
-    const searchButton = screen.getByRole("button", { name: /^search$/i });
-    await user.click(searchButton);
+    expect(screen.getByText("DevSummit India 2025")).toBeInTheDocument();
+    expect(screen.queryByText("Indie Echoes Live in Concert")).not.toBeInTheDocument();
 
-    expect(handleSearch).toHaveBeenCalledTimes(1);
-    expect(handleSearch).toHaveBeenCalledWith({
-      query: "Arijit",
-      location: "all",
-      date: "any",
+    // Clear keyword and filter by venue
+    await user.clear(searchInput);
+    const locationInput = screen.getByPlaceholderText(/city or venue/i);
+    await user.type(locationInput, "Bengaluru");
+
+    expect(screen.getByText("Indie Echoes Live in Concert")).toBeInTheDocument();
+    expect(screen.queryByText("DevSummit India 2025")).not.toBeInTheDocument();
+  });
+
+  it("disables booking button when availableSeats is 0 (Sold Out) or dateTime has passed (Event Started)", () => {
+    render(
+      <MemoryRouter>
+        <HomePage events={SAMPLE_EVENTS} />
+      </MemoryRouter>
+    );
+
+    // Available card -> enabled Book button
+    const availableCard = screen.getByText("Indie Echoes Live in Concert").closest("article");
+    expect(within(availableCard).getByRole("button", { name: /^book$/i })).toBeEnabled();
+    expect(within(availableCard).getByText(/42 seats left/i)).toBeInTheDocument();
+
+    // Selling fast card (<= 10 seats) -> enabled Book button + Selling Fast badge
+    const fastCard = screen.getByText("DevSummit India 2025").closest("article");
+    expect(within(fastCard).getByText(/selling fast/i)).toBeInTheDocument();
+    expect(within(fastCard).getByRole("button", { name: /^book$/i })).toBeEnabled();
+
+    // Sold out card -> disabled Sold Out button
+    const soldOutCard = screen.getByText("Midnight Laughs: Stand-Up Special").closest("article");
+    expect(within(soldOutCard).getByRole("button", { name: /sold out/i })).toBeDisabled();
+
+    // Past event card -> disabled Event Started button
+    const pastCard = screen.getByText("Bengaluru City 10K Run").closest("article");
+    expect(within(pastCard).getByRole("button", { name: /event started/i })).toBeDisabled();
+  });
+
+  it("opens Book Tickets modal, enforces [1, availableSeats] stepper bounds, and submits booking", async () => {
+    const user = userEvent.setup();
+    const handleConfirmBooking = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <HomePage
+          events={SAMPLE_EVENTS}
+          onConfirmBooking={handleConfirmBooking}
+        />
+      </MemoryRouter>
+    );
+
+    // Open modal for DevSummit (availableSeats: 8, ticketPrice: 1499)
+    const devCard = screen.getByText("DevSummit India 2025").closest("article");
+    await user.click(within(devCard).getByRole("button", { name: /^book$/i }));
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: /book tickets/i })).toBeInTheDocument();
+    expect(within(dialog).getByText("DevSummit India 2025")).toBeInTheDocument();
+    expect(within(dialog).getByText("1")).toBeInTheDocument();
+
+    const decrementBtn = within(dialog).getByRole("button", { name: /decrease ticket quantity/i });
+    const incrementBtn = within(dialog).getByRole("button", { name: /increase ticket quantity/i });
+
+    // Cannot go below 1
+    expect(decrementBtn).toBeDisabled();
+
+    // Increment twice -> 3 tickets * ₹1,499 = ₹4,497
+    await user.click(incrementBtn);
+    await user.click(incrementBtn);
+    expect(within(dialog).getByText("3")).toBeInTheDocument();
+    expect(within(dialog).getByText("₹4,497")).toBeInTheDocument();
+
+    // Confirm booking
+    await user.click(within(dialog).getByRole("button", { name: /confirm booking/i }));
+    expect(handleConfirmBooking).toHaveBeenCalledTimes(1);
+    expect(handleConfirmBooking).toHaveBeenCalledWith({
+      eventId: "evt-2",
+      tickets: 3,
+      totalPrice: 4497,
     });
-  });
-
-  it("renders all 6 event categories and triggers category selection", async () => {
-    const user = userEvent.setup();
-    const handleSelectCategory = vi.fn();
-    render(<HomePage onSelectCategory={handleSelectCategory} />);
-
-    const categories = ["Concerts", "Sports", "Tech", "Comedy", "Arts", "Workshops"];
-    for (const category of categories) {
-      expect(screen.getByRole("button", { name: new RegExp(category, "i") })).toBeInTheDocument();
-    }
-
-    await user.click(screen.getByRole("button", { name: /concerts/i }));
-    expect(handleSelectCategory).toHaveBeenCalledWith("Concerts");
-  });
-
-  it("filters Featured Events using the filter pills and disables Sold Out booking buttons", async () => {
-    const user = userEvent.setup();
-    render(<HomePage />);
-
-    // Default "All" shows all 3 featured cards
-    expect(screen.getByText("Electric Nights")).toBeInTheDocument();
-    expect(screen.getByText("Champions League")).toBeInTheDocument();
-    expect(screen.getByText("Mughal-e-Azam: The Musical")).toBeInTheDocument();
-
-    // Sold Out card must have a disabled button
-    const soldOutBtn = screen.getByRole("button", { name: /sold out/i });
-    expect(soldOutBtn).toBeDisabled();
-
-    // Filter by "Free" shows only free events
-    await user.click(screen.getByRole("button", { name: /^free$/i }));
-    expect(screen.getByText("Open Source & AI Meetup")).toBeInTheDocument();
-    expect(screen.queryByText("Electric Nights")).not.toBeInTheDocument();
-  });
-
-  it("toggles wishlist favorite state on an event card", async () => {
-    const user = userEvent.setup();
-    render(<HomePage />);
-
-    const wishlistButtons = screen.getAllByRole("button", { name: /save event to wishlist/i });
-    expect(wishlistButtons[0]).toHaveAttribute("aria-pressed", "false");
-
-    await user.click(wishlistButtons[0]);
-    expect(wishlistButtons[0]).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("renders Popular This Weekend, Why Choose EventPass, CTA banner, and footer", () => {
-    render(<HomePage />);
-
-    expect(screen.getByRole("heading", { name: /popular this weekend/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /a better way to experience events/i })).toBeInTheDocument();
-    expect(screen.getByText(/instant booking/i)).toBeInTheDocument();
-    expect(screen.getByText(/trusted & secure/i)).toBeInTheDocument();
-    expect(screen.getByText(/24\/7 support/i)).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: /ready to explore amazing events\?/i })
-    ).toBeInTheDocument();
-    expect(screen.getByRole("contentinfo")).toBeInTheDocument();
   });
 });
