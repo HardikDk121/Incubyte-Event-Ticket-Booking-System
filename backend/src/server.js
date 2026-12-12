@@ -1,14 +1,13 @@
-import "dotenv/config";
 import app from "./app.js";
 import { connectDB } from "./config/database.js";
 
-const PORT = process.env.PORT || 5000;
-
+const BACKEND_PORT = process.env.PORT || process.env.BACKEND_PORT || 5000;
+const BACKEND_URL = process.env.BACKEND_URL ||  `http://localhost:${BACKEND_PORT}`;
 const startServer = async () => {
   try {
     await connectDB();
-    app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+    app.listen(BACKEND_PORT, () => {
+      console.log(`Server running on ${BACKEND_URL} and ${BACKEND_PORT}`);
     });
   } catch (error) {
     console.error("Failed to start server:", error);
