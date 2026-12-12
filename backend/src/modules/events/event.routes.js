@@ -7,6 +7,10 @@ import {
   handleUpdateEvent,
   handleDeleteEvent,
 } from "./event.controller.js";
+import {
+  handleBookTickets,
+  handleAddSeats,
+} from "../bookings/booking.controller.js";
 
 const router = Router();
 
@@ -17,5 +21,8 @@ router.get("/", handleGetEvents);
 router.post("/", requireAdmin, handleCreateEvent);
 router.put("/:id", requireAdmin, handleUpdateEvent);
 router.delete("/:id", requireAdmin, handleDeleteEvent);
+
+router.post("/:id/book", handleBookTickets);
+router.post("/:id/add-seats", requireAdmin, handleAddSeats);
 
 export default router;
