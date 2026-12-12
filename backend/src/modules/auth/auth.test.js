@@ -8,7 +8,7 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
   beforeAll(async () => {
     process.env.JWT_SECRET = "test_jwt_secret_key";
     process.env.JWT_EXPIRES_IN = "1d";
-    await mongoose.connect("mongodb://127.0.0.1:27017/event_booking_test?replicaSet=rs0");
+    await mongoose.connect("mongodb://127.0.0.1:27017/event_booking_test?replicaSet=rs0", { serverSelectionTimeoutMS: 5000 });
   });
 
   beforeEach(async () => {

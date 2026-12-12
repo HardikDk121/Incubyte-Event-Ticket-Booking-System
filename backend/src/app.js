@@ -1,6 +1,8 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
+import authRoutes from "./modules/auth/auth.routes.js";
+import { errorHandler } from "./middleware/error.middleware.js";
 
 const app = express();
 
@@ -16,5 +18,9 @@ app.use(express.json());
 app.get("/api/health", (_req, res) => {
   res.status(200).json({ status: "ok", message: "Event Ticket Booking API is running" });
 });
+
+app.use("/api/auth", authRoutes);
+
+app.use(errorHandler);
 
 export default app;
