@@ -40,7 +40,7 @@ describe("API Client (src/lib/api.js)", () => {
 
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [url, options] = mockFetch.mock.calls[0];
-    expect(url).toBe("http://localhost:5000/api/events");
+    expect(url).toBe("/api/events");
     expect(options.headers.Authorization).toBe("Bearer jwt-secret-token");
     expect(data).toEqual([{ _id: "evt-1", name: "Concert" }]);
   });
@@ -74,7 +74,7 @@ describe("API Client (src/lib/api.js)", () => {
     });
 
     const [url] = mockFetch.mock.calls[0];
-    expect(url).toContain("http://localhost:5000/api/events/search?");
+    expect(url).toContain("/api/events/search?");
     expect(url).toContain("name=Sunburn");
     expect(url).toContain("venue=Mumbai");
     expect(url).toContain("maxPrice=1500");
@@ -101,14 +101,14 @@ describe("API Client (src/lib/api.js)", () => {
 
     const calledUrls = mockFetch.mock.calls.map(([u, opts]) => `${opts.method || "GET"} ${u}`);
     expect(calledUrls).toEqual([
-      "POST http://localhost:5000/api/auth/login",
-      "POST http://localhost:5000/api/auth/register",
-      "PUT http://localhost:5000/api/events/evt-1",
-      "DELETE http://localhost:5000/api/events/evt-1",
-      "POST http://localhost:5000/api/events/evt-1/add-seats",
-      "POST http://localhost:5000/api/events/evt-1/book",
-      "GET http://localhost:5000/api/bookings/me",
-      "POST http://localhost:5000/api/bookings/bk-1/cancel",
+      "POST /api/auth/login",
+      "POST /api/auth/register",
+      "PUT /api/events/evt-1",
+      "DELETE /api/events/evt-1",
+      "POST /api/events/evt-1/add-seats",
+      "POST /api/events/evt-1/book",
+      "GET /api/bookings/me",
+      "POST /api/bookings/bk-1/cancel",
     ]);
   });
 });
