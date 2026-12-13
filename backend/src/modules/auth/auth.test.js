@@ -8,7 +8,7 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
   beforeAll(async () => {
     process.env.JWT_SECRET = "test_jwt_secret_key";
     process.env.JWT_EXPIRES_IN = "1d";
-    await mongoose.connect("mongodb://127.0.0.1:27017/event_booking_test?replicaSet=rs0", { serverSelectionTimeoutMS: 5000 });
+    await mongoose.connect("mongodb://127.0.0.1:27017/event_booking_test?replicaSet=rs0");
   });
 
   beforeEach(async () => {
@@ -51,14 +51,37 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
     expect(res.body.message).toMatch(/already exists/i);
   });
 
-  it("rejects invalid registration input with 400", async () => {
+  it("rejects names containing digits with opaque 'Validation failed' message", async () => {
     const res = await request(app).post("/api/auth/register").send({
-      name: "",
-      email: "not-an-email",
-      password: "123",
+      name: "Alex123",
+      email: "alex@example.com",
+      password: "Password123!",
     });
 
     expect(res.status).toBe(400);
+    expect(res.body).toEqual({ message: "Validation failed" });
+  });
+
+  it("rejects weak passwords without uppercase, lowercase, digit, and special char with opaque message", async () => {
+    const res = await request(app).post("/api/auth/register").send({
+      name: "Alex Morgan",
+      email: "alex@example.com",
+      password: "password123", // missing uppercase & special character
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ message: "Validation failed" });
+  });
+
+  it("rejects malformed email addresses with opaque 'Validation failed' message", async () => {
+    const res = await request(app).post("/api/auth/register").send({
+      name: "Alex Morgan",
+      email: "alex@invalid",
+      password: "Password123!",
+    });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ message: "Validation failed" });
   });
 
   it("logs in a registered user and returns a valid JWT token", async () => {
@@ -89,7 +112,7 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
 
     const res = await request(app).post("/api/auth/login").send({
       email: "priya@example.com",
-      password: "WrongPassword!",
+      password: "WrongPassword1!",
     });
 
     expect(res.status).toBe(401);

@@ -102,3 +102,34 @@ describe("EventPass AuthPage", () => {
     });
   });
 });
+describe("EventPass AuthPage Strict Opaque Validation", () => {
+  it("shows generic 'Validation failed' and blocks submit when Full name contains digits", async () => {
+    const user = userEvent.setup();
+    const handleRegister = vi.fn();
+    render(<AuthPage onRegister={handleRegister} />);
+
+    await user.click(screen.getByRole("tab", { name: /create account/i }));
+    await user.type(screen.getByLabelText(/full name/i), "Alex 99");
+    await user.type(screen.getByLabelText(/email address/i), "alex@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "Password123!");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+
+    expect(handleRegister).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Validation failed$/);
+  });
+
+  it("shows generic 'Validation failed' and blocks submit when password lacks complexity", async () => {
+    const user = userEvent.setup();
+    const handleRegister = vi.fn();
+    render(<AuthPage onRegister={handleRegister} />);
+
+    await user.click(screen.getByRole("tab", { name: /create account/i }));
+    await user.type(screen.getByLabelText(/full name/i), "Alex Morgan");
+    await user.type(screen.getByLabelText(/email address/i), "alex@example.com");
+    await user.type(screen.getByLabelText(/^password$/i), "weakpass");
+    await user.click(screen.getByRole("button", { name: /create account/i }));
+
+    expect(handleRegister).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Validation failed$/);
+  });
+});
