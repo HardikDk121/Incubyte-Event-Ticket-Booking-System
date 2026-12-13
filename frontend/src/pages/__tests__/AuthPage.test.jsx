@@ -115,7 +115,7 @@ describe("EventPass AuthPage Strict Opaque Validation", () => {
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
     expect(handleRegister).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/^Validation failed$/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/full name must be 2–50 characters and contain only letters/i);
   });
 
   it("shows generic 'Validation failed' and blocks submit when password lacks complexity", async () => {
