@@ -23,8 +23,29 @@ import {
 import BookingModal, { formatEventDate } from "@/components/BookingModal";
 import { EVENT_CATEGORIES, MOCK_EVENTS } from "@/data/mockEvents";
 
+const CATEGORY_IMAGES = {
+  music:
+    "https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=900&q=80",
+  sports:
+    "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?auto=format&fit=crop&w=900&q=80",
+  tech:
+    "https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=900&q=80",
+  comedy:
+    "https://images.unsplash.com/photo-1585699324551-f6c309eedeca?auto=format&fit=crop&w=900&q=80",
+  arts:
+    "https://images.unsplash.com/photo-1531243269054-5ebf6f34081e?auto=format&fit=crop&w=900&q=80",
+  workshops:
+    "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=900&q=80",
+};
+
 const DEFAULT_FALLBACK_IMG =
   "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=900&q=80";
+
+function getEventCoverImage(event) {
+  if (event?.image) return event.image;
+  const key = String(event?.category || "").trim().toLowerCase();
+  return CATEGORY_IMAGES[key] || DEFAULT_FALLBACK_IMG;
+}
 
 function getInitials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -319,7 +340,7 @@ export default function HomePage({
                 >
                   <div className="relative aspect-video w-full overflow-hidden bg-[#e5eeff]">
                     <img
-                      src={event.image || DEFAULT_FALLBACK_IMG}
+                      src={getEventCoverImage(event)}
                       alt={event.name}
                       className="w-full h-full object-cover"
                     />

@@ -182,4 +182,18 @@ describe("EventPass HomePage & Booking Modal (TDD)", () => {
       totalPrice: 4497,
     });
   });
+  it("renders distinct category-based cover images when event.image is not provided", () => {
+    render(
+      <MemoryRouter>
+        <HomePage events={SAMPLE_EVENTS} />
+      </MemoryRouter>
+    );
+
+    const musicImg = screen.getByAltText("Indie Echoes Live in Concert");
+    const sportsImg = screen.getByAltText("Bengaluru City 10K Run");
+
+    expect(musicImg.getAttribute("src")).toBeTruthy();
+    expect(sportsImg.getAttribute("src")).toBeTruthy();
+    expect(musicImg.getAttribute("src")).not.toBe(sportsImg.getAttribute("src"));
+  });
 });
