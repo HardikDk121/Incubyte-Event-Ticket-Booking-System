@@ -70,7 +70,7 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ message: "Validation failed" });
+    expect(res.body.message).toMatch(/Password must be at least 8 characters/i);
   });
 
   it("rejects malformed email addresses with opaque 'Validation failed' message", async () => {

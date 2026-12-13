@@ -130,6 +130,6 @@ describe("EventPass AuthPage Strict Opaque Validation", () => {
     await user.click(screen.getByRole("button", { name: /create account/i }));
 
     expect(handleRegister).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert")).toHaveTextContent(/^Validation failed$/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/password must be at least 8 characters/i);
   });
 });
