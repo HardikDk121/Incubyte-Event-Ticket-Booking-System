@@ -116,7 +116,12 @@ function toDateTimeLocalValue(dateTime) {
   if (!dateTime) return "";
   const date = new Date(dateTime);
   if (Number.isNaN(date.getTime())) return String(dateTime).slice(0, 16);
-  return date.toISOString().slice(0, 16);
+  const tzOffsetMs = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - tzOffsetMs).toISOString().slice(0, 16);
+}
+
+function getMinDateTimeLocal() {
+  return toDateTimeLocalValue(new Date());
 }
 
 export default function AdminEventsPage({
@@ -203,11 +208,15 @@ export default function AdminEventsPage({
       return;
     }
 
+    const parsedDate = formValues.dateTime ? new Date(formValues.dateTime) : null;
+    if (!parsedDate || Number.isNaN(parsedDate.getTime()) || parsedDate <= new Date()) {
+      setFormError("Event date and time must be in the future.");
+      return;
+    }
+
     const parsedPrice = Number(formValues.ticketPrice) || 0;
     const parsedSeats = Number(formValues.availableSeats) || 0;
-    const isoDate = formValues.dateTime
-      ? new Date(formValues.dateTime).toISOString()
-      : new Date().toISOString();
+    const isoDate = parsedDate.toISOString();
 
     if (editingEvent) {
       const updatedPayload = {
@@ -270,6 +279,8 @@ export default function AdminEventsPage({
     setItems((prev) => prev.filter((evt) => evt._id !== eventId));
     onDeleteEvent?.(eventId);
   };
+
+  const minDateTime = getMinDateTimeLocal();
 
   return (
     <div className="min-h-screen bg-[#f8f9ff] text-[#0b1c30] flex flex-col text-sm antialiased">
@@ -560,7 +571,7 @@ export default function AdminEventsPage({
             </DialogDescription>
           </DialogHeader>
 
-          <form onSubmit={handleSaveEvent} className="flex flex-col">
+          <form onSubmit={handleSaveEvent} noValidate className="flex flex-col">
             <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
               {formError && (
                 <div
@@ -656,6 +667,7 @@ export default function AdminEventsPage({
                   <Input
                     id="admin-event-datetime"
                     type="datetime-local"
+                    min={minDateTime}
                     required
                     value={formValues.dateTime}
                     onChange={(e) =>

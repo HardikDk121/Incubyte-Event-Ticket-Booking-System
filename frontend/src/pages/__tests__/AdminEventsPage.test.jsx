@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, it, expect, vi } from "vitest";
@@ -96,6 +96,40 @@ describe("EventPass AdminEventsPage (TDD)", () => {
       })
     );
     expect(screen.getByText("EVT-1060")).toBeInTheDocument();
+  });
+
+  it("blocks creating an event with a past date and time", async () => {
+    const user = userEvent.setup();
+    const handleCreateEvent = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <AdminEventsPage
+          user={{ id: "a1", name: "Admin", email: "admin@eventpass.com", role: "ADMIN" }}
+          events={INITIAL_EVENTS}
+          onCreateEvent={handleCreateEvent}
+        />
+      </MemoryRouter>
+    );
+
+    await user.click(screen.getByRole("button", { name: /\+ create new event/i }));
+    const dialog = screen.getByRole("dialog");
+
+    const dateInput = within(dialog).getByLabelText(/date & time/i);
+    expect(dateInput).toHaveAttribute("min");
+
+    await user.type(within(dialog).getByLabelText(/event code/i), "EVT-1099");
+    await user.type(within(dialog).getByLabelText(/event name/i), "Past Time Event");
+    await user.type(within(dialog).getByLabelText(/venue/i), "Rajkot Arena");
+    fireEvent.change(dateInput, { target: { value: "2020-01-10T10:00" } });
+    await user.type(within(dialog).getByLabelText(/ticket price/i), "500");
+    await user.type(within(dialog).getByLabelText(/seats/i), "100");
+    await user.click(within(dialog).getByRole("button", { name: /save event/i }));
+
+    expect(within(dialog).getByRole("alert")).toHaveTextContent(
+      /event date and time must be in the future/i
+    );
+    expect(handleCreateEvent).not.toHaveBeenCalled();
   });
 
   it("edits an existing event and updates the table row", async () => {
