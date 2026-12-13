@@ -398,7 +398,7 @@ export default function AdminEventsPage({
             className="px-5 py-2.5 h-10 rounded-lg bg-[#4f46e5] hover:bg-[#3525cd] text-white font-semibold shadow-xs gap-1.5"
           >
             <Plus className="w-4 h-4" />
-            <span>+ Create New Event</span>
+            <span>Create New Event</span>
           </Button>
         </div>
 
@@ -441,7 +441,7 @@ export default function AdminEventsPage({
                       colSpan={8}
                       className="py-10 px-4 text-center text-sm text-[#464555]"
                     >
-                      No events available. Click &ldquo;+ Create New Event&rdquo; to add one.
+                      No events available. Click &ldquo;+ Create New Event&rdquo;ldquo;Create New Event&ldquo;+ Create New Event&rdquo;rdquo; to add one.
                     </td>
                   </tr>
                 ) : (

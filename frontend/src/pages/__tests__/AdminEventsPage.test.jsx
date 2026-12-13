@@ -41,7 +41,9 @@ describe("EventPass AdminEventsPage (TDD)", () => {
     );
 
     expect(screen.getByRole("heading", { name: /manage events/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /\+ create new event/i })).toBeInTheDocument();
+    const createBtn = screen.getByRole("button", { name: /create new event/i });
+    expect(createBtn).toBeInTheDocument();
+    expect(createBtn).toHaveTextContent(/^Create New Event$/);
 
     expect(screen.getByText("EVT-1042")).toBeInTheDocument();
     expect(screen.getByText("Sunburn Arena: Martin Garrix")).toBeInTheDocument();
@@ -65,7 +67,7 @@ describe("EventPass AdminEventsPage (TDD)", () => {
     );
 
     // 1. Attempt duplicate eventCode -> rejected with clear error
-    await user.click(screen.getByRole("button", { name: /\+ create new event/i }));
+    await user.click(screen.getByRole("button", { name: /create new event/i }));
     const dialog = screen.getByRole("dialog");
 
     await user.type(within(dialog).getByLabelText(/event code/i), "evt-1042");
@@ -112,7 +114,7 @@ describe("EventPass AdminEventsPage (TDD)", () => {
       </MemoryRouter>
     );
 
-    await user.click(screen.getByRole("button", { name: /\+ create new event/i }));
+    await user.click(screen.getByRole("button", { name: /create new event/i }));
     const dialog = screen.getByRole("dialog");
 
     const dateInput = within(dialog).getByLabelText(/date & time/i);
