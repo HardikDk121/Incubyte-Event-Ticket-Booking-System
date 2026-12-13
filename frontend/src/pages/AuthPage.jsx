@@ -23,6 +23,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+const NAME_REGEX = /^[A-Za-z\s'-]{2,50}$/;
+const STRICT_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const STRONG_PASSWORD_REGEX =
+  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^()_\-+=])[A-Za-z\d@$!%*?&#^()_\-+=]{8,72}$/;
+
 export default function AuthPage({
   onLogin,
   onRegister,
@@ -30,6 +35,7 @@ export default function AuthPage({
   error = "",
 }) {
   const [activeTab, setActiveTab] = useState("login");
+  const [validationError, setValidationError] = useState("");
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState("");
@@ -44,15 +50,33 @@ export default function AuthPage({
   const [showRegisterPassword, setShowRegisterPassword] = useState(false);
   const [registerRole, setRegisterRole] = useState("USER");
 
+  const handleTabChange = (nextTab) => {
+    setActiveTab(nextTab);
+    setValidationError("");
+  };
+
   const fillDemo = (email, password) => {
+    setValidationError("");
     setLoginEmail(email);
     setLoginPassword(password);
   };
 
   const handleLoginSubmit = (e) => {
     e.preventDefault();
+    const normalizedEmail = loginEmail.trim().toLowerCase();
+
+    if (
+      !STRICT_EMAIL_REGEX.test(normalizedEmail) ||
+      loginPassword.length < 1 ||
+      loginPassword.length > 72
+    ) {
+      setValidationError("Validation failed");
+      return;
+    }
+
+    setValidationError("");
     onLogin?.({
-      email: loginEmail,
+      email: normalizedEmail,
       password: loginPassword,
       rememberMe,
     });
@@ -60,13 +84,28 @@ export default function AuthPage({
 
   const handleRegisterSubmit = (e) => {
     e.preventDefault();
+    const trimmedName = registerName.trim();
+    const normalizedEmail = registerEmail.trim().toLowerCase();
+
+    if (
+      !NAME_REGEX.test(trimmedName) ||
+      !STRICT_EMAIL_REGEX.test(normalizedEmail) ||
+      !STRONG_PASSWORD_REGEX.test(registerPassword)
+    ) {
+      setValidationError("Validation failed");
+      return;
+    }
+
+    setValidationError("");
     onRegister?.({
-      name: registerName,
-      email: registerEmail,
+      name: trimmedName,
+      email: normalizedEmail,
       password: registerPassword,
       role: registerRole,
     });
   };
+
+  const displayedError = validationError || error;
 
   return (
     <div className="min-h-screen w-full bg-[#f8f9ff] text-[#0b1c30] flex flex-col items-center justify-center p-4 sm:p-6 antialiased">
@@ -91,7 +130,7 @@ export default function AuthPage({
           <CardContent className="p-6 sm:p-8">
             <Tabs
               value={activeTab}
-              onValueChange={setActiveTab}
+              onValueChange={handleTabChange}
               className="flex flex-col w-full"
             >
               <TabsList className="grid w-full grid-cols-2 items-center p-1 !h-11 bg-[#eff4ff] rounded-lg border border-[#c7c4d8] mb-6">
@@ -109,18 +148,18 @@ export default function AuthPage({
                 </TabsTrigger>
               </TabsList>
 
-              {error && (
+              {displayedError && (
                 <div
                   role="alert"
                   className="mb-4 rounded-lg border border-[#ba1a1a]/30 bg-[#ffdad6] px-3.5 py-2.5 text-sm text-[#93000a]"
                 >
-                  {error}
+                  {displayedError}
                 </div>
               )}
 
               {/* LOGIN PANEL */}
               <TabsContent value="login" className="w-full mt-0">
-                <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="login-email"
@@ -133,7 +172,6 @@ export default function AuthPage({
                       <Input
                         id="login-email"
                         type="email"
-                        required
                         placeholder="you@example.com"
                         value={loginEmail}
                         onChange={(e) => setLoginEmail(e.target.value)}
@@ -163,7 +201,6 @@ export default function AuthPage({
                       <Input
                         id="login-password"
                         type={showLoginPassword ? "text" : "password"}
-                        required
                         placeholder="••••••••"
                         value={loginPassword}
                         onChange={(e) => setLoginPassword(e.target.value)}
@@ -256,7 +293,7 @@ export default function AuthPage({
 
               {/* REGISTER PANEL */}
               <TabsContent value="register" className="w-full mt-0">
-                <form onSubmit={handleRegisterSubmit} className="space-y-4">
+                <form noValidate onSubmit={handleRegisterSubmit} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label
                       htmlFor="register-name"
@@ -269,7 +306,6 @@ export default function AuthPage({
                       <Input
                         id="register-name"
                         type="text"
-                        required
                         placeholder="Alex Morgan"
                         value={registerName}
                         onChange={(e) => setRegisterName(e.target.value)}
@@ -290,7 +326,6 @@ export default function AuthPage({
                       <Input
                         id="register-email"
                         type="email"
-                        required
                         placeholder="you@example.com"
                         value={registerEmail}
                         onChange={(e) => setRegisterEmail(e.target.value)}
@@ -311,9 +346,7 @@ export default function AuthPage({
                       <Input
                         id="register-password"
                         type={showRegisterPassword ? "text" : "password"}
-                        required
-                        minLength={6}
-                        placeholder="Minimum 6 characters"
+                        placeholder="••••••••"
                         value={registerPassword}
                         onChange={(e) => setRegisterPassword(e.target.value)}
                         className="w-full pl-10 pr-10 h-10 bg-white border-[#c7c4d8] rounded-lg text-sm text-[#0b1c30] placeholder:text-[#777587] focus-visible:ring-[#4f46e5]"
