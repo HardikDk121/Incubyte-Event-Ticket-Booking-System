@@ -65,12 +65,23 @@ export default function AuthPage({
     e.preventDefault();
     const normalizedEmail = loginEmail.trim().toLowerCase();
 
-    if (
-      !STRICT_EMAIL_REGEX.test(normalizedEmail) ||
-      loginPassword.length < 1 ||
-      loginPassword.length > 72
-    ) {
-      setValidationError("Validation failed");
+    if (!normalizedEmail) {
+      setValidationError("Email address is required");
+      return;
+    }
+
+    if (!STRICT_EMAIL_REGEX.test(normalizedEmail)) {
+      setValidationError("Please enter a valid email address");
+      return;
+    }
+
+    if (!loginPassword) {
+      setValidationError("Password is required");
+      return;
+    }
+
+    if (loginPassword.length > 72) {
+      setValidationError("Password must be at most 72 characters");
       return;
     }
 
@@ -87,13 +98,37 @@ export default function AuthPage({
     const trimmedName = registerName.trim();
     const normalizedEmail = registerEmail.trim().toLowerCase();
 
-    if (!NAME_REGEX.test(trimmedName) || !STRICT_EMAIL_REGEX.test(normalizedEmail)) {
-      setValidationError("Validation failed");
+    if (!trimmedName) {
+      setValidationError("Full name is required");
+      return;
+    }
+
+    if (!NAME_REGEX.test(trimmedName)) {
+      setValidationError(
+        "Full name must be 2–50 characters and contain only letters, spaces, hyphens, or apostrophes (no digits)"
+      );
+      return;
+    }
+
+    if (!normalizedEmail) {
+      setValidationError("Email address is required");
+      return;
+    }
+
+    if (!STRICT_EMAIL_REGEX.test(normalizedEmail)) {
+      setValidationError("Please enter a valid email address");
+      return;
+    }
+
+    if (!registerPassword) {
+      setValidationError("Password is required");
       return;
     }
 
     if (!STRONG_PASSWORD_REGEX.test(registerPassword)) {
-      setValidationError("Password must be at least 8 characters and include uppercase, lowercase, number, and special character (@$!%*?&#^()_-+=)");
+      setValidationError(
+        "Password must be at least 8 characters and include uppercase, lowercase, number, and special character (@$!%*?&#^()_-+=)"
+      );
       return;
     }
 
