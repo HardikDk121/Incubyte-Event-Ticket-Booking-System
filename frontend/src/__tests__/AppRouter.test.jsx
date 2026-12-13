@@ -82,4 +82,19 @@ describe("EventPass Application Routing", () => {
       screen.getByRole("heading", { name: /manage events/i })
     ).toBeInTheDocument();
   });
+  it("renders NotFoundPage for unknown routes", () => {
+    render(
+      <MemoryRouter initialEntries={["/some-non-existent-page"]}>
+        <AppRoutes />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText("404")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: /page not found/i })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /back to events/i })
+    ).toHaveAttribute("href", "/");
+  });
 });

@@ -5,6 +5,7 @@ import AuthPage from "./pages/AuthPage";
 import MyBookingsPage from "./pages/MyBookingsPage";
 import AdminEventsPage from "./pages/AdminEventsPage";
 import ProtectedRoute from "./components/ProtectedRoute";
+import NotFoundPage from "./pages/NotFoundPage";
 import {
   getStoredAuth,
   setStoredAuth,
@@ -253,7 +254,7 @@ export function AppRoutes({ user: controlledUser, onAuthChange }) {
           </ProtectedRoute>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }
