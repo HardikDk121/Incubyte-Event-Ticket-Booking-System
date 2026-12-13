@@ -374,8 +374,8 @@ Co-authored-by: Gemini <gemini@users.noreply.github.com>
 - [x] Single root `.env` + `.env.example` configured
 - [x] Public GitHub repo: <https://github.com/HardikDk121/Incubyte-Event-Ticket-Booking-System>
 - [x] Root `README.md` with all sections (setup, test report, API, routes, screenshots, AI usage)
-- [ ] Save the 4 UI screenshots into `docs/screenshots/` (`auth.png`, `home.png`, `bookings.png`, `admin.png`)
-- [ ] Save all raw, unedited AI session exports (Google Stitch + every Gemini chat) into `prompts/`
+- [x] Save the 4 UI screenshots into `docs/screenshots/` (`auth.png`, `home.png`, `bookings.png`, `admin.png`)
+- [] Save all raw, unedited AI session exports (Google Stitch + every Gemini chat) into `prompts/`
 - [ ] Commit `README.md`, `docs/screenshots/`, and `prompts/`
 - [ ] Generate and verify the Git bundle:
 
