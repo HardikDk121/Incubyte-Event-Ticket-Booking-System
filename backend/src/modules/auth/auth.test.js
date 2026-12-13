@@ -8,7 +8,9 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
   beforeAll(async () => {
     process.env.JWT_SECRET = "test_jwt_secret_key";
     process.env.JWT_EXPIRES_IN = "1d";
-    await mongoose.connect("mongodb://127.0.0.1:27017/event_booking_test?replicaSet=rs0");
+    await mongoose.connect("mongodb://127.0.0.1:27017/event_booking_test?replicaSet=rs0", {
+      serverSelectionTimeoutMS: 5000,
+    });
   });
 
   beforeEach(async () => {
@@ -51,7 +53,7 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
     expect(res.body.message).toMatch(/already exists/i);
   });
 
-  it("rejects names containing digits with opaque 'Validation failed' message", async () => {
+  it("rejects names containing digits with descriptive message", async () => {
     const res = await request(app).post("/api/auth/register").send({
       name: "Alex123",
       email: "alex@example.com",
@@ -59,21 +61,21 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ message: "Validation failed" });
+    expect(res.body.message).toMatch(/Full name must contain only letters/i);
   });
 
-  it("rejects weak passwords without uppercase, lowercase, digit, and special char with opaque message", async () => {
+  it("rejects weak passwords without uppercase, lowercase, digit, and special char with criteria message", async () => {
     const res = await request(app).post("/api/auth/register").send({
       name: "Alex Morgan",
       email: "alex@example.com",
-      password: "password123", // missing uppercase & special character
+      password: "password123",
     });
 
     expect(res.status).toBe(400);
     expect(res.body.message).toMatch(/Password must be at least 8 characters/i);
   });
 
-  it("rejects malformed email addresses with opaque 'Validation failed' message", async () => {
+  it("rejects malformed email addresses with descriptive message", async () => {
     const res = await request(app).post("/api/auth/register").send({
       name: "Alex Morgan",
       email: "alex@invalid",
@@ -81,7 +83,7 @@ describe("Auth API (POST /api/auth/register & POST /api/auth/login)", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(res.body).toEqual({ message: "Validation failed" });
+    expect(res.body.message).toMatch(/Please enter a valid email address/i);
   });
 
   it("logs in a registered user and returns a valid JWT token", async () => {
