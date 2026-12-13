@@ -87,12 +87,13 @@ export default function AuthPage({
     const trimmedName = registerName.trim();
     const normalizedEmail = registerEmail.trim().toLowerCase();
 
-    if (
-      !NAME_REGEX.test(trimmedName) ||
-      !STRICT_EMAIL_REGEX.test(normalizedEmail) ||
-      !STRONG_PASSWORD_REGEX.test(registerPassword)
-    ) {
+    if (!NAME_REGEX.test(trimmedName) || !STRICT_EMAIL_REGEX.test(normalizedEmail)) {
       setValidationError("Validation failed");
+      return;
+    }
+
+    if (!STRONG_PASSWORD_REGEX.test(registerPassword)) {
+      setValidationError("Password must be at least 8 characters and include uppercase, lowercase, number, and special character (@$!%*?&#^()_-+=)");
       return;
     }
 
