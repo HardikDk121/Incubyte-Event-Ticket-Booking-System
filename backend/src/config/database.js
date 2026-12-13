@@ -7,7 +7,12 @@ if (!cached) {
 }
 
 export const connectDB = async () => {
-  if (cached.conn && mongoose.connection.readyState === 1) {
+  // Reuse existing active connection (covers both warm Vercel containers & Vitest suites)
+  if (mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2) {
+    return mongoose.connection;
+  }
+
+  if (cached.conn) {
     return cached.conn;
   }
 

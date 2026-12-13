@@ -7,8 +7,8 @@ import path from "path";
 export default defineConfig(({ mode }) => {
   const rootDir = path.resolve(import.meta.dirname, "..");
   const env = loadEnv(mode, rootDir, "");
-  const backendUrl = env.BACKEND_URL || `http://localhost:${env.PORT || 5000}`;
-
+  const backendUrl =
+  env.BACKEND_URL || `http://localhost:${env.BACKEND_PORT || env.PORT || 5000}`;
   return {
     envDir: "..",
     devtools: {
