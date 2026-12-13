@@ -10,4 +10,5 @@
 10. **Frontend API Wiring:** https://share.gemini.google/q40wdyromQ2C
 11. **EventPass Submission Finalization:** https://share.gemini.google/tlj9IjHoqLqR
 12. **Prevent Past Dates & UI Bug Fixes:** https://share.gemini.google/vxJUdpvYjWkS
-12. **Strict Auth Validation:** https://share.gemini.google/UKFEOcrgKzCF
+13. **Strict Auth Validation:** https://share.gemini.google/UKFEOcrgKzCF
+14. **Host MERN Project:** https://share.gemini.google/8hhav8V6Nsyi
